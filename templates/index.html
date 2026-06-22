@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manggarai Translator</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <header>
+      <h1>🗣️ Manggarai Translator</h1>
+      <p>Terjemahan Dua Arah · Bahasa Indonesia ↔ Bahasa Manggarai</p>
+      <span class="badge">BERBASIS AST PARSER</span>
+    </header>
+
+    <div id="stat-bar">Memuat data kamus...</div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('translate', this)">
+        🔄 Terjemahkan
+      </button>
+      <button class="tab-btn" onclick="switchTab('kamus', this)">
+        📖 Kamus
+      </button>
+      <button class="tab-btn" onclick="switchTab('about', this)">
+        ℹ️ Tentang
+      </button>
+    </div>
+
+    <!-- ============ TRANSLATE PANEL ============ -->
+    <div id="tab-translate" class="panel active">
+      <div class="card">
+        <!-- Direction Toggle -->
+        <div class="direction-toggle">
+          <button
+            class="dir-btn active"
+            id="btn-dir-id-mg"
+            onclick="setArah('id-mg')"
+          >
+            🇮🇩 Indonesia → Manggarai
+          </button>
+          <button class="dir-btn" id="btn-dir-mg-id" onclick="setArah('mg-id')">
+            Manggarai → Indonesia 🏝️
+          </button>
+        </div>
+
+        <!-- Language Labels -->
+        <div class="lang-labels">
+          <span id="label-from">Bahasa Indonesia</span>
+          <span class="arrow-icon">→</span>
+          <span id="label-to">Bahasa Manggarai</span>
+        </div>
+
+        <label for="input-kalimat" id="label-input"
+          >Masukkan kalimat Bahasa Indonesia:</label
+        >
+        <textarea
+          id="input-kalimat"
+          placeholder="Contoh: saya sudah makan"
+        ></textarea>
+
+        <div class="btn-row">
+          <button
+            class="btn-primary"
+            id="btn-translate"
+            onclick="doTranslate()"
+          >
+            ⚡ Terjemahkan
+          </button>
+          <button class="btn-secondary" onclick="clearAll()">✕ Hapus</button>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div class="card" id="result-box">
+        <div class="result-header">
+          <h3>Hasil Terjemahan</h3>
+          <span class="pill pill-blue" id="tipe-kalimat-badge">—</span>
+        </div>
+        <div class="result-text" id="result-text">—</div>
+
+        <details>
+          <summary>🔍 Lihat detail token</summary>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th id="th-from">Indonesia</th>
+                <th id="th-to">Manggarai</th>
+                <th>Kategori</th>
+              </tr>
+            </thead>
+            <tbody id="token-tbody"></tbody>
+          </table>
+        </details>
+      </div>
+
+      <!-- Error -->
+      <div id="error-box"></div>
+    </div>
+
+    <!-- ============ KAMUS PANEL ============ -->
+    <div id="tab-kamus" class="panel">
+      <div class="card">
+        <div class="search-row">
+          <input
+            type="text"
+            id="kamus-search"
+            placeholder="🔎 Cari kata Indonesia atau Manggarai..."
+            oninput="debounceSearch()"
+          />
+          <button
+            class="btn-primary"
+            style="flex: 0; padding: 11px 20px"
+            onclick="doSearchKamus()"
+          >
+            Cari
+          </button>
+        </div>
+        <div
+          id="kamus-info"
+          style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px"
+        ></div>
+        <div id="kamus-grid" class="kamus-grid"></div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+
+    <!-- ============ ABOUT PANEL ============ -->
+    <div id="tab-about" class="panel">
+      <div class="card">
+        <div class="about-section">
+          <h3>Tentang Aplikasi</h3>
+          <p>
+            Manggarai Translator adalah aplikasi penerjemah dua arah antara
+            Bahasa Indonesia dan Bahasa Manggarai (Flores, NTT). Sistem ini
+            menggunakan pendekatan Lexer + Parser (AST) untuk menganalisis
+            struktur kalimat sebelum melakukan terjemahan.
+          </p>
+        </div>
+
+        <div class="about-section">
+          <h3>Arah Terjemahan</h3>
+          <p>
+            🇮🇩 <strong>Indonesia → Manggarai</strong> — Menerjemahkan kalimat
+            bahasa Indonesia ke bahasa Manggarai.<br /><br />
+            🏝️ <strong>Manggarai → Indonesia</strong> — Menerjemahkan kalimat
+            bahasa Manggarai kembali ke bahasa Indonesia.
+          </p>
+        </div>
+
+        <div class="about-section">
+          <h3>Cara Kerja</h3>
+          <ol class="step-list">
+            <li>
+              <div class="step-num">1</div>
+              <div>
+                <strong>Lexer</strong> — Memecah kalimat menjadi token dan
+                mencocokkan setiap kata dengan kamus JSON (26.000+ entri).
+              </div>
+            </li>
+            <li>
+              <div class="step-num">2</div>
+              <div>
+                <strong>Parser</strong> — Membangun Abstract Syntax Tree (AST)
+                dan menentukan tipe kalimat (berita / tanya).
+              </div>
+            </li>
+            <li>
+              <div class="step-num">3</div>
+              <div>
+                <strong>Tree Traversal</strong> — Menyusun ulang token
+                berdasarkan tipe kalimat dan menghasilkan terjemahan akhir.
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="about-section">
+          <h3>Tipe Kalimat yang Didukung</h3>
+          <p>
+            ✅ <strong>Kalimat Berita</strong> — Kalimat pernyataan biasa.<br />
+            ✅ <strong>Kalimat Tanya</strong> — Kalimat dengan partikel tanya
+            seperti <em>kan / kah</em> (Indonesia) atau
+            <em>ko / gah</em> (Manggarai).
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  </body>
+</html>
